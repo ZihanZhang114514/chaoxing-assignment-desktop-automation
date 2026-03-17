@@ -72,24 +72,24 @@ def detect_end_and_act(model_end):
                 if cls_name == "item":#寻找结束标志
                     detected = True
                     # 获取目标框的中心点坐标（屏幕坐标）
-                    ##x1, y1, x2, y2 = box.xyxy[0]
+                    x1, y1, x2, y2 = box.xyxy[0]
                     # 计算中心点（如果是指定区域截图，需要加偏移）
-                    ##center_x = int((x1 + x2) / 2)
-                    ##center_y = int((y1 + y2) / 2)
+                    center_x = int((x1 + x2) / 2)
+                    center_y = int((y1 + y2) / 2)
 
                     # 如果是指定区域截图，修正坐标到全屏
                     if SCREENSHOT_REGION:
                         center_x += SCREENSHOT_REGION[0]
                         center_y += SCREENSHOT_REGION[1]
 
-                    ##target_x, target_y = center_x, center_y
+                    target_x, target_y = center_x, center_y
                     print(f"✅ 识别到目标 [{cls_name}]，置信度：{conf:.2f}")
                     break  # 找到第一个目标就停止
 
     # 4. 识别到目标后执行操作
     if detected:
         # 可选：移动鼠标到目标位置（加小延迟更自然）
-        ##pyautogui.moveTo(target_x, target_y, duration=0.2)
+        pyautogui.moveTo(target_x, target_y, duration=0.2)
         time.sleep(ACTION_DELAY)
 
         # 执行你需要的操作（替换成你的实际操作）
@@ -106,7 +106,7 @@ def detect_end_and_act(model_end):
         return False
 
     #--------------------------------------------------------
-
+'''
 def slidetobottom():  # 操控键盘滚动至页面底端
     try:
        detail=pyautogui.locateOnScreen("detail.png", confidence=0.8)
@@ -118,8 +118,8 @@ def slidetobottom():  # 操控键盘滚动至页面底端
        return True
     except Exception as e:
            return False
-
-
+'''
+#slidetobottom的函数已集成到detect_end_and_act中
 
 def playvideo(model_play):
     """截图 → YOLO识别 → 执行自动化操作"""
