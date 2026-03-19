@@ -14,7 +14,8 @@ pyautogui.PAUSE = 0.5
 # ======================
 MODEL_PATH_PLAY = 'play.pt'  # 训练好的最佳模型路径
 MODEL_PATH_END = 'end.pt'
-CONFIDENCE_THRESHOLD = 0.5  # 置信度阈值（可调，比如0.6/0.8）
+CONFIDENCE_THRESHOLD_PLAY = 0.35  # 置信度阈值（可调，# 比如0.6/0.8）
+CONFIDENCE_THRESHOLD_END = 0.8  # 置信度阈值
 #TARGET_CLASS_NAME = 'your_target_class'  # 你训练时标注的目标类别名（比如"button"、"login"）
 SCREENSHOT_REGION = None  # 可选：只截指定区域 (x, y, width, height)，全屏则设为None
 ACTION_DELAY = 0.5  # 识别到目标后执行操作的延迟（秒）
@@ -52,7 +53,7 @@ def detect_end_and_act(model_end):
     # 2. YOLO推理（识别目标）
     results = model_end(
         frame,
-        conf=CONFIDENCE_THRESHOLD,  # 置信度阈值
+        conf=CONFIDENCE_THRESHOLD_END,  # 置信度阈值
         iou=0.45,  # IOU阈值（过滤重复框）
         verbose=False  # 关闭推理日志
     )
@@ -91,7 +92,7 @@ def detect_end_and_act(model_end):
         # 可选：移动鼠标到目标位置（加小延迟更自然）
         pyautogui.moveTo(target_x, target_y, duration=0.2)
         time.sleep(ACTION_DELAY)
-
+        pyautogui.press('down', 60, 0.1)#操控键盘滑动到页面底端
         # 执行你需要的操作（替换成你的实际操作）
         # 示例1：点击目标
         ##pyautogui.click(target_x, target_y)
@@ -106,7 +107,7 @@ def detect_end_and_act(model_end):
         return False
 
     #--------------------------------------------------------
-'''
+
 def slidetobottom():  # 操控键盘滚动至页面底端
     try:
        detail=pyautogui.locateOnScreen("detail.png", confidence=0.8)
@@ -118,7 +119,7 @@ def slidetobottom():  # 操控键盘滚动至页面底端
        return True
     except Exception as e:
            return False
-'''
+
 #slidetobottom的函数已集成到detect_end_and_act中
 
 def playvideo(model_play):
@@ -131,7 +132,7 @@ def playvideo(model_play):
     # 2. YOLO推理（识别目标）
     results = model_play(
         frame,
-        conf=CONFIDENCE_THRESHOLD,  # 置信度阈值
+        conf=CONFIDENCE_THRESHOLD_PLAY,  # 置信度阈值
         iou=0.45,  # IOU阈值（过滤重复框）
         verbose=False  # 关闭推理日志
     )
@@ -261,7 +262,8 @@ def main():
             break
         time.sleep(5)
     print("检测到结束播放标志！准备下一节")
-    slidetobottom()#滑动到底部，确保点得到
+    #slidetobottom()#滑动到底部，确保点得到
+    #slidetobottom的函数已集成到detect_end_and_act中
     if_recogonize=nextpassage()
     if if_recogonize:
         time.sleep(5)
