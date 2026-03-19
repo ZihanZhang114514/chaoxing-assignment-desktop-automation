@@ -1,26 +1,28 @@
 import os
 import time
 import numpy as np
-#import cv2
+import cv2
 import whisper
 #import sounddevice as sd
 import winsound
-#from ultralytics import YOLO
+from ultralytics import YOLO
 import pyautogui
 import easyocr
+
+
 #from modelscope.models.nlp.qwen.qwen_generation_utils import switch
 
 #加载模型与核心配置
 auto_model=whisper.load_model("base")#加载语音识别模型
 ACTION_DELAY = 0.5
-CONFIDENCE_THRESHOLD = 0.9
-'''
+
+
 MODEL_PATH_YOLO="best.pt"
 CONFIDENCE_THRESHOLD=0.7
 SCREENSHOT_REGION = None  # 可选：只截指定区域 (x, y, width, height)，全屏则设为None
   # 识别到目标后执行操作的延迟（秒）
-'''
-'''
+
+
 def load_yolo_model_play():
     """加载训练好的YOLOv8模型"""
     vision_model= YOLO(MODEL_PATH_YOLO)
@@ -28,7 +30,7 @@ def load_yolo_model_play():
     vision_model.eval()
     print(f"✅ 选项模型(YOLO)加载成功：{MODEL_PATH_YOLO}")
     return vision_model
-'''
+
 #询问声音播放函数
 def play_ask_audio():
   pyautogui.hotkey("alt", "t")#开麦
@@ -97,8 +99,8 @@ def listen_and_recognize_memory(duration=10.0, fs=16000):
             return c#返回存储答案的字符
     return None
  """
-#ai认不出来，改用传统图像识别
-'''
+
+
 def click_option(option,vision_model):
     # 1. 截取屏幕（全屏/指定区域）
     screenshot = pyautogui.screenshot()
@@ -123,7 +125,7 @@ def click_option(option,vision_model):
                 # 获取类别名和置信度
                 cls_name = vision_model.names[int(box.cls)]
                 conf = float(box.conf)
-
+                print(cls_name, conf)
                 # 只处理目标类别
                 if cls_name == option:#寻找选项按钮
                     detected = True
@@ -160,8 +162,8 @@ def click_option(option,vision_model):
     else:
         print("❌ 未识别到目标")
         return False
-'''
 
+'''
 def click_option_without_AI(option):
     if(option=='A'):
         position=pyautogui.locateCenterOnScreen("A.png", confidence=CONFIDENCE_THRESHOLD)
@@ -181,7 +183,7 @@ def click_option_without_AI(option):
         return True
     else:
         return False
-
+'''
 def click_next_question():
     screenshot = pyautogui.screenshot()
     location=pyautogui.locateCenterOnScreen("next_question.png",confidence=0.75)
@@ -195,13 +197,13 @@ def click_next_question():
         return False
 
 def main():
-    #vision_model=load_yolo_model_play()
+    vision_model=load_yolo_model_play()
     play_ask_audio()
     option=ocr_answer_from_doubao()
     if option is None:
         print("未识别到目标，程序停止")
         return False
-    if_click_true=click_option_without_AI(option)#向点击函数传入选项和模型指针
+    if_click_true=click_option(option,vision_model)#向点击函数传入选项和模型指针
     if if_click_true is False: #未识别到则退出程序并返回False
         return False
     if_next_question=click_next_question()
