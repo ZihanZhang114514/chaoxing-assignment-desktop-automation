@@ -2,6 +2,7 @@ import os
 import time
 import numpy as np
 import cv2
+import torch
 import whisper
 #import sounddevice as sd
 import winsound
@@ -9,7 +10,7 @@ from ultralytics import YOLO
 import pyautogui
 import easyocr
 
-
+os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
 #from modelscope.models.nlp.qwen.qwen_generation_utils import switch
 
 #加载模型与核心配置
@@ -26,6 +27,7 @@ SCREENSHOT_REGION = None  # 可选：只截指定区域 (x, y, width, height)，
 def load_yolo_model_play():
     """加载训练好的YOLOv8模型"""
     vision_model= YOLO(MODEL_PATH_YOLO)
+    vision_model.load_state_dict(torch.load(MODEL_PATH_YOLO))
     # 设为评估模式（推理用）
     vision_model.eval()
     print(f"✅ 选项模型(YOLO)加载成功：{MODEL_PATH_YOLO}")
