@@ -2,8 +2,4 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
-*.pt
-*.wav
-*.mp3
-微信图片*.png
 坐标.txt
