@@ -1,0 +1,10 @@
+numpy
+opencv-python
+torch
+openai-whisper
+ultralytics
+pyautogui
+easyocr
+pyserial
+sounddevice
+Pillow
