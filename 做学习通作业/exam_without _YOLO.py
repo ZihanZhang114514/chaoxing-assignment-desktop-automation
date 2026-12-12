@@ -1,38 +1,34 @@
 import os
 import time
 import numpy as np
-import cv2
-import torch
+#import cv2
 import whisper
 #import sounddevice as sd
 import winsound
-from ultralytics import YOLO
+#from ultralytics import YOLO
 import pyautogui
 import easyocr
-
-os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
 #from modelscope.models.nlp.qwen.qwen_generation_utils import switch
 
 #加载模型与核心配置
 auto_model=whisper.load_model("base")#加载语音识别模型
 ACTION_DELAY = 0.5
-
-
+CONFIDENCE_THRESHOLD = 0.9
+'''
 MODEL_PATH_YOLO="best.pt"
 CONFIDENCE_THRESHOLD=0.7
 SCREENSHOT_REGION = None  # 可选：只截指定区域 (x, y, width, height)，全屏则设为None
   # 识别到目标后执行操作的延迟（秒）
-
-
+'''
+'''
 def load_yolo_model_play():
     """加载训练好的YOLOv8模型"""
     vision_model= YOLO(MODEL_PATH_YOLO)
-    vision_model.load_state_dict(torch.load(MODEL_PATH_YOLO))
     # 设为评估模式（推理用）
     vision_model.eval()
     print(f"✅ 选项模型(YOLO)加载成功：{MODEL_PATH_YOLO}")
     return vision_model
-
+'''
 #询问声音播放函数
 def play_ask_audio():
   pyautogui.hotkey("alt", "t")#开麦
@@ -47,7 +43,7 @@ def ocr_answer_from_doubao():
     reader = easyocr.Reader(['en', 'ch_sim'])
 
     # 1. 定义要截的区域：(左上角x, 左上角y, 宽度, 高度)
-    region = (2095, 330, 391, 198)  # 你自己改坐标
+    region = (471,1186, 140,28)  # 你自己改坐标
 
     # 2. 区域截图 → 得到 PIL Image（在内存里）
     screenshot_img = pyautogui.screenshot(region=region)
@@ -59,10 +55,14 @@ def ocr_answer_from_doubao():
     text_list = [item[1] for item in result]
     recognized_text = ' '.join(text_list)
     print("识别结果：", recognized_text)
+    options = [] # 答案列表
     for c in recognized_text:
-        if c in "ABCD":
-
-            return c
+        if c in "ABCD8":
+            if c=='8':
+                c="B"
+            options.append(c)
+    if not options:
+        return options
 
     return None
 
@@ -101,8 +101,8 @@ def listen_and_recognize_memory(duration=10.0, fs=16000):
             return c#返回存储答案的字符
     return None
  """
-
-
+#ai认不出来，改用传统图像识别
+'''
 def click_option(option,vision_model):
     # 1. 截取屏幕（全屏/指定区域）
     screenshot = pyautogui.screenshot()
@@ -127,7 +127,7 @@ def click_option(option,vision_model):
                 # 获取类别名和置信度
                 cls_name = vision_model.names[int(box.cls)]
                 conf = float(box.conf)
-                print(cls_name, conf)
+
                 # 只处理目标类别
                 if cls_name == option:#寻找选项按钮
                     detected = True
@@ -164,31 +164,34 @@ def click_option(option,vision_model):
     else:
         print("❌ 未识别到目标")
         return False
+'''
 
-'''
-def click_option_without_AI(option):
-    if(option=='A'):
-        position=pyautogui.locateCenterOnScreen("A.png", confidence=CONFIDENCE_THRESHOLD)
-        pyautogui.click(position)
-        return  True
-    elif(option=='B'):
-        position=pyautogui.locateCenterOnScreen("B.png", confidence=CONFIDENCE_THRESHOLD)
-        pyautogui.click(position)
-        return True
-    elif(option=='C'):
-        position=pyautogui.locateCenterOnScreen("C.png", confidence=CONFIDENCE_THRESHOLD)
-        pyautogui.click(position)
-        return True
-    elif(option=='D'):
-        position=pyautogui.locateCenterOnScreen("D.png", confidence=CONFIDENCE_THRESHOLD)
-        pyautogui.click(position)
-        return True
-    else:
-        return False
-'''
+def click_option_without_AI(options):
+    for option in options:
+        if(option=='A'):
+            position=pyautogui.locateCenterOnScreen("A.png", confidence=CONFIDENCE_THRESHOLD)
+            pyautogui.click(position)
+
+        elif(option=='B'):
+            position=pyautogui.locateCenterOnScreen("B.png", confidence=CONFIDENCE_THRESHOLD)
+            pyautogui.click(position)
+
+        elif(option=='C'):
+            position=pyautogui.locateCenterOnScreen("C.png", confidence=CONFIDENCE_THRESHOLD)
+            pyautogui.click(position)
+
+        elif(option=='D'):
+            position=pyautogui.locateCenterOnScreen("D.png", confidence=CONFIDENCE_THRESHOLD)
+            pyautogui.click(position)
+
+        else:
+            return False
+
+    return True
+
 def click_next_question():
     screenshot = pyautogui.screenshot()
-    location=pyautogui.locateCenterOnScreen("next_question.png",confidence=0.75)
+    location=pyautogui.locateCenterOnScreen("nqe.png",confidence=0.75)
     if location:
         pyautogui.moveTo(location[0], location[1])
         time.sleep(ACTION_DELAY)
@@ -199,13 +202,13 @@ def click_next_question():
         return False
 
 def main():
-    vision_model=load_yolo_model_play()
+    #vision_model=load_yolo_model_play()
     play_ask_audio()
-    option=ocr_answer_from_doubao()
-    if option is None:
+    options=ocr_answer_from_doubao()
+    if options is None:
         print("未识别到目标，程序停止")
         return False
-    if_click_true=click_option(option,vision_model)#向点击函数传入选项和模型指针
+    if_click_true=click_option_without_AI(options)#向点击函数传入选项和模型指针
     if if_click_true is False: #未识别到则退出程序并返回False
         return False
     if_next_question=click_next_question()

@@ -3,7 +3,10 @@ import numpy as np
 import pyautogui
 import time
 import winsound
+from PIL import ImageChops
 from ultralytics import YOLO
+
+from 比像素差确定是否播放完成.是否播放完成 import compare_images_simple
 
 # 解决中文路径/截图兼容问题（可选，建议添加）
 pyautogui.FAILSAFE = True
@@ -15,7 +18,7 @@ pyautogui.PAUSE = 0.5
 MODEL_PATH_PLAY = 'play.pt'  # 训练好的最佳模型路径
 MODEL_PATH_END = 'end.pt'
 CONFIDENCE_THRESHOLD_PLAY = 0.35  # 置信度阈值（可调，# 比如0.6/0.8）
-CONFIDENCE_THRESHOLD_END = 0.8  # 置信度阈值
+CONFIDENCE_THRESHOLD_END = 0.6  # 置信度阈值
 #TARGET_CLASS_NAME = 'your_target_class'  # 你训练时标注的目标类别名（比如"button"、"login"）
 SCREENSHOT_REGION = None  # 可选：只截指定区域 (x, y, width, height)，全屏则设为None
 ACTION_DELAY = 0.5  # 识别到目标后执行操作的延迟（秒）
@@ -92,7 +95,7 @@ def detect_end_and_act(model_end):
         # 可选：移动鼠标到目标位置（加小延迟更自然）
         pyautogui.moveTo(target_x, target_y, duration=0.2)
         time.sleep(ACTION_DELAY)
-        pyautogui.press('down', 60, 0.1)#操控键盘滑动到页面底端
+        #pyautogui.press('down', 60, 0.1)#操控键盘滑动到页面底端
         # 执行你需要的操作（替换成你的实际操作）
         # 示例1：点击目标
         ##pyautogui.click(target_x, target_y)
@@ -108,6 +111,13 @@ def detect_end_and_act(model_end):
 
     #--------------------------------------------------------
 
+def if_none():
+    try:
+        if_none=pyautogui.locateCenterOnScreen(MODEL_PATH_END)
+        if if_none is not None:
+            return True
+    except:
+        return False
 def slidetobottom():  # 操控键盘滚动至页面底端
     try:
        detail=pyautogui.locateOnScreen("detail.png", confidence=0.8)
@@ -186,9 +196,50 @@ def playvideo(model_play):
         return False
 
 
+def detect_Insertion_Question():
+    try:
+        location = pyautogui.locateOnScreen(
+            'single.png'  # 要查找的图像文件路径
+        )  # 返回Box对象(left, top, width, height)
 
+        # 获取匹配图像的中心点坐标
+        point = pyautogui.center(location)  # 返回Point(x, y)
+        print("找到题目位置：", point)
 
+        # 列表结构：A,B,C,D,提交
+        x_list = []
+        y_list = []
 
+        """将A的坐标存入列表"""
+        x_list.append(point[0] + 49)
+        y_list.append(point[1] + 188)
+
+        """将B,C,D的坐标存入列表"""
+        for i in range(1, 4):
+            x_list.append(x_list[i - 1])
+            y_list.append(y_list[i - 1] + 122)
+
+        """将提交按钮的坐标存入列表"""
+        x_list.append(point[0] + 1378)
+        y_list.append(point[1] + 755)
+
+        """分别点击ABCD + 提交"""
+        for i in range(0, 4):
+            pyautogui.click((x_list[i], y_list[i]))
+            time.sleep(1)
+            pyautogui.click((x_list[4], y_list[4]))
+            time.sleep(0.5)
+            pyautogui.click((x_list[4], y_list[4]))
+            time.sleep(0.5)
+            if pyautogui.locateCenterOnScreen("single.png", confidence=0.8) is None:
+                break
+        # 缩进修复
+        return True
+
+    except Exception as e:
+        # 可以打印错误信息方便调试
+        print("错误原因：", e)
+        return False
 def nextpassage():
     """点击下一节，返回是否成功"""
     try:
@@ -225,10 +276,76 @@ def click_not_finish():
         print("“是否有任务点未完成”里的下一节按钮识别失败：{e}")
         return False
 
+    def compare_images_simple():
+
+        img1 = pyautogui.screenshot()
+        winsound.Beep(1200, 500)
+        time.sleep(2)
+        img2 = pyautogui.screenshot()
+        winsound.Beep(1200, 500)
+        if img1.size != img2.size:
+            print("尺寸不同，无法直接对比")
+            return False
+
+        diff = ImageChops.difference(img1, img2)
+        diff_pixel = diff.getbbox()
+        if diff_pixel is None:
+            return 1.0  # 完全相同
+        else:
+            # 计算差异像素占比
+            diff_count = sum(diff.convert("L").point(lambda p: p > 0 and 1).getdata())
+            total = img1.size[0] * img1.size[1]
+            return 1 - diff_count / total
+
+def slide_a_bit():
+    point=pyautogui.locateCenterOnScreen('detail.png', confidence=0.8)
+    pyautogui.click(point[0], point[1])
+    time.sleep(1)
+    pyautogui.press('down',5)
+
+def seek_video(model_play):
+    play_success = playvideo(model_play)
+    while True:
+        ifnp=nextpassage()
+        if play_success:
+            print("识别成功！开始播放视频！")
+            break
+        else:
+            print("暂时未识别到播放按钮，向下滑动一点")
+            slide_a_bit()
+            play_success = playvideo(model_play)
+        if play_success:
+            print("终于识别成功了，开始播放视频")
+            break
+        else:
+            print("暂时未识别到播放按钮，向下滑动一点")
+            slide_a_bit()
+            play_success = playvideo(model_play)
+        if ifnp is True:
+            ifnf = if_not_finish()
+            if ifnf is False:  # 无“这一节未完成”
+                return True
+            else:
+                ifcnp = click_not_finish()
+                if ifcnp:
+                    return True
+                else:
+                    return False
+    return True
+
 def main():
     time.sleep(3)
     winsound.Beep(1200, 1000)  # 启动提示音
     print("程序开始运行")
+    #检测是否“暂无内容”
+    if_None=if_none()
+    if if_None:
+        if_click_success=nextpassage()
+        if if_click_success:
+            return True
+        else:
+            return False
+
 
     model_play= load_yolo_model_play()#加载ai模型，识别各种按钮
     model_end = load_yolo_model_end()
@@ -237,29 +354,55 @@ def main():
     ##time.sleep(3)
 
     # 播放视频（修复：调用函数并接收返回值）
-
-    play_success = playvideo(model_play)
-    if play_success:
-        print("识别成功！开始播放视频！")
-    else:
-        print("暂时未识别到播放按钮，开始向下滑动")
+    #没看到视频就自动下一节
+    ifseek_video=seek_video(model_play)
+    if ifseek_video is False:#若没有找到视频
+        winsound.Beep(1200, 1000)
         slidetobottom()
-        play_success = playvideo(model_play)
-        if play_success:
-           print("滑动到底部识别成功了，开始播放视频")
-        else:
-           winsound.Beep(1200, 1000)
-           print("未识别到播放按钮，程序终止！")
-           return False
+        if nextpassage():
+            ifnf = if_not_finish()
+            if ifnf is False:  # 无“这一节未完成”
+                return True
+            else:
+                ifcnp = click_not_finish()
+                if ifcnp:
+                    return True
+                else:
+                    return False
 
 
     # 等待视频播放（关键：添加循环等待，直到识别到结束标志）
     print("等待视频播放完成...")
-
+    time.sleep(2)#防止yolo误识别暂停键
     while True:
-        is_end = detect_end_and_act(model_end)  # 接收结束标志识别结果
+        #time.sleep(10*60)
+        is_end = compare_images_simple()  # 接收结束标志识别结果
+        if is_end is False:
+            return False
+        else:
+            if (is_end>=0.9):
+                is_end = True
+            else:
+                is_end = False
         if is_end:  # 识别到结束标志才退出循环，原逻辑写反了！
-            break
+            slidetobottom()
+            if nextpassage():
+                ifnf=if_not_finish()
+                if ifnf is False:#无“这一节未完成”
+                    return True
+                else:
+                    ifcnp=click_not_finish()
+                    if ifcnp:
+                        return True
+                    else:
+                        return False
+        time.sleep(0.3)
+        ifdiq=detect_Insertion_Question()
+        if ifdiq:
+            print("识别到插入题并点击")
+        else:
+            pass
+
         time.sleep(5)
     print("检测到结束播放标志！准备下一节")
     #slidetobottom()#滑动到底部，确保点得到
