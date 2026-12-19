@@ -43,7 +43,7 @@ def ocr_answer_from_doubao():
     reader = easyocr.Reader(['en', 'ch_sim'])
 
     # 1. 定义要截的区域：(左上角x, 左上角y, 宽度, 高度)
-    region = (471,1186, 140,28)  # 你自己改坐标
+    region = (477,1187, 250,35)  # 你自己改坐标
 
     # 2. 区域截图 → 得到 PIL Image（在内存里）
     screenshot_img = pyautogui.screenshot(region=region)
@@ -57,10 +57,14 @@ def ocr_answer_from_doubao():
     print("识别结果：", recognized_text)
     options = [] # 答案列表
     for c in recognized_text:
-        if c in "ABCD8":
+        if c in "ABCD80":
             if c=='8':
                 c="B"
+            if c=='0':
+                c='D'
             options.append(c)
+    return options
+
     if not options:
         return options
 
@@ -201,11 +205,23 @@ def click_next_question():
         print("❌ 未识别到目标")
         return False
 
+#指令声音播放函数
+def command():
+    pyautogui.hotkey("alt", "t")  # 开麦
+    time.sleep(1)
+    os.system('指令.mp3')
+    time.sleep(8.3)
+    os.system('taskkill /f /im PotPlayerMini64.exe')
+    pyautogui.hotkey("alt", "t")  # 关麦
+    time.sleep(8)
+
 def main():
     #vision_model=load_yolo_model_play()
+
     play_ask_audio()
     options=ocr_answer_from_doubao()
-    if options is None:
+    print(options)
+    if not options:
         print("未识别到目标，程序停止")
         return False
     if_click_true=click_option_without_AI(options)#向点击函数传入选项和模型指针
@@ -220,6 +236,7 @@ if __name__ == "__main__":
     print("Program will start running 5 seconds later... ")
     time.sleep(5)
     winsound.Beep(1200, 1000)  # 播放提示音
+    command()
     tof=True
     while tof:
         tof=main()
